@@ -14,6 +14,8 @@ limiar de irrigação: a umidade abaixo da qual vale a pena irrigar.
 
 from __future__ import annotations
 
+from typing import Any
+
 
 def _validar_percentual(valor: float, nome: str) -> float:
     """Garante que ``valor`` é um número entre 0 e 100.
@@ -99,6 +101,19 @@ class Cultura:
         """
         return umidade_atual < self.limiar_irrigacao()
 
+    def para_dict(self) -> dict[str, Any]:
+        """Dicionário só com tipos aceitos pelo json (str, número).
+
+        O campo "tipo" guarda o nome da classe, para saber qual cultura
+        recriar ao carregar um arquivo.
+        """
+        return {
+            "tipo": type(self).__name__,
+            "nome": self.nome,
+            "umidade_minima": self.umidade_minima,
+            "umidade_ideal": self.umidade_ideal,
+        }
+
     def __str__(self) -> str:
         return (f"{self.nome} (mín {self.umidade_minima:g}%, "
                 f"ideal {self.umidade_ideal:g}%)")
@@ -125,6 +140,11 @@ class CulturaGraos(Cultura):
                 f"ciclo_dias deve ser um inteiro positivo, "
                 f"recebeu {ciclo_dias!r}")
         self.ciclo_dias = ciclo_dias
+
+    def para_dict(self) -> dict[str, Any]:
+        dados = super().para_dict()
+        dados["ciclo_dias"] = self.ciclo_dias
+        return dados
 
     def __str__(self) -> str:
         # super() reaproveita o texto da base e só acrescenta o que é novo.
@@ -167,3 +187,8 @@ class Hortalica(Cultura):
         """Mínima + margem, mas nunca acima da umidade ideal."""
         return min(super().limiar_irrigacao() + self.margem,
                    self.umidade_ideal)
+
+    def para_dict(self) -> dict[str, Any]:
+        dados = super().para_dict()
+        dados["margem"] = self.margem
+        return dados
